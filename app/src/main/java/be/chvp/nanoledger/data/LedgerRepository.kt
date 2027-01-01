@@ -202,6 +202,11 @@ class LedgerRepository
                 onReadError(e)
             } catch (e: SecurityException) {
                 onReadError(e)
+            } catch (e: IllegalArgumentException) {
+                // Some document providers throw IllegalArgumentException for
+                // document IDs they cannot resolve; report it instead of
+                // crashing.
+                onReadError(e)
             }
         }
     }

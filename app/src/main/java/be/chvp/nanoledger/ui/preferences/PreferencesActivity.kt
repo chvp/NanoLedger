@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -65,7 +66,14 @@ class PreferencesActivity : ComponentActivity() {
         val openFile =
             registerForActivityResult(OpenDocument()) { uri: Uri? ->
                 if (uri != null && treeUri != null) {
-                    val documentId = DocumentsContract.getDocumentId(uri)
+                    var documentId = DocumentsContract.getDocumentId(uri)
+                    // Some document providers return absolute paths as document
+                    // IDs; relativize them against the volume root.
+                    val volumeRoot = Environment.getExternalStorageDirectory().absolutePath
+                    val path = documentId.substringAfter(':', "")
+                    if (path.startsWith("$volumeRoot/")) {
+                        documentId = documentId.substringBefore(':') + ":" + path.removePrefix(volumeRoot)
+                    }
                     val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
                     preferencesViewModel.storeFileUri(documentUri)
                 }
